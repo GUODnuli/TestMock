@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # MySQL 数据库服务
+  mysql:
+    image: mysql:8.0
+    container_name: loan-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: loan_db
+      MYSQL_USER: loan_user
+      MYSQL_PASSWORD: loan_pass
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    command: 
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - loan-network
+
+  # 贷款系统应用服务
+  loan-app:
+    build: .
+    container_name: loan-system
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # 覆盖 application.yml 中的数据库配置
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/loan_db?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.mysql.cj.jdbc.Driver
+    ports:
+      - "40000:8080"
+    networks:
+      - loan-network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+
+networks:
+  loan-network:
+    driver: bridge

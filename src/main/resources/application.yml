@@ -1,0 +1,73 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: loan-system
+  
+  # 数据源配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/loan_db?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    
+    # 连接池配置
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  
+  # Jackson配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    default-property-inclusion: non_null
+
+# MyBatis配置
+mybatis:
+  type-aliases-package: com.bank.loan.entity
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 100
+    default-statement-timeout: 30
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    com.bank.loan: DEBUG
+    com.bank.loan.mapper: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{50} - %msg%n"
+
+# 业务配置
+loan:
+  # 风险阈值配置
+  risk:
+    amount-threshold: 1000000  # 100万元
+    max-auto-approve-term: 36  # 自动审批最大期限（月）
+    floor-interest-rate: 2.0   # 利率兜底（%）
+    base-interest-rate: 8.64   # 基础利率（%）
+  
+  # 外部服务配置
+  external:
+    credit-service:
+      url: http://credit-service.bank.com/api
+      timeout: 5000
+      retry: 3
+
+#  Actuator端点
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
